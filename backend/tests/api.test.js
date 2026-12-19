@@ -12,6 +12,8 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../app');
 const { connectDB, disconnectDB } = require('../config/db');
+const { validateEnv } = require('../config/env');
+const { getCookieOptions } = require('../utils/token');
 const User = require('../models/User');
 const Complaint = require('../models/Complaint');
 const Activity = require('../models/Activity');
@@ -62,6 +64,63 @@ describe('FixMate API End-to-End Integration Suite', () => {
   });
 
   describe('1. Health & Auth', () => {
+    test('Production JWT validation rejects placeholders but accepts strong secrets', () => {
+      const originalNodeEnv = process.env.NODE_ENV;
+      const originalJwtSecret = process.env.JWT_SECRET;
+      try {
+        process.env.NODE_ENV = 'production';
+        process.env.JWT_SECRET = 'replace_with_a_strong_random_secret_at_least_32_chars';
+        expect(() => validateEnv()).toThrow(/placeholder or repetitive/i);
+
+        process.env.JWT_SECRET = 'R4nd0m!Production-Signing-Key_7xQ9pL2mV8cN';
+        expect(() => validateEnv()).not.toThrow();
+      } finally {
+        process.env.NODE_ENV = originalNodeEnv;
+        process.env.JWT_SECRET = originalJwtSecret;
+      }
+    });
+
+    test('Production auth cookies default to SameSite=Lax and remain secure', () => {
+      const originalNodeEnv = process.env.NODE_ENV;
+      const originalSameSite = process.env.COOKIE_SAME_SITE;
+      try {
+        process.env.NODE_ENV = 'production';
+        delete process.env.COOKIE_SAME_SITE;
+
+        expect(getCookieOptions()).toMatchObject({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'lax',
+        });
+      } finally {
+        process.env.NODE_ENV = originalNodeEnv;
+        if (originalSameSite === undefined) {
+          delete process.env.COOKIE_SAME_SITE;
+        } else {
+          process.env.COOKIE_SAME_SITE = originalSameSite;
+        }
+      }
+    });
+
+    test('Cookie-authenticated unsafe requests require an allowed origin or referer', async () => {
+      const missingOrigin = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', 'fixmate_token=present');
+      expect(missingOrigin.status).toBe(403);
+
+      const foreignReferer = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', 'fixmate_token=present')
+        .set('Referer', 'https://attacker.example/form');
+      expect(foreignReferer.status).toBe(403);
+
+      const allowedOrigin = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', 'fixmate_token=present')
+        .set('Origin', 'http://localhost:5173');
+      expect(allowedOrigin.status).toBe(200);
+    });
+
     test('GET /api/health returns healthy database status', async () => {
       const res = await request(app).get('/api/health');
       expect(res.status).toBe(200);

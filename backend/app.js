@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
+const { URL } = require('url');
 
 const authRoutes = require('./routes/authRoutes');
 const complaintRoutes = require('./routes/complaintRoutes');
@@ -11,6 +12,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const technicianRoutes = require('./routes/technicianRoutes');
 const { isCloudinaryConfigured } = require('./config/cloudinary');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
+const ApiError = require('./utils/apiError');
 
 const app = express();
 
@@ -27,6 +29,17 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((o) => o.trim().replace(/\/$/, ''))
   .filter(Boolean);
+const allowedOriginUrls = new Set(
+  allowedOrigins
+    .map((origin) => {
+      try {
+        return new URL(origin).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
+);
 
 app.use(
   cors({
@@ -54,6 +67,40 @@ if (process.env.NODE_ENV !== 'test') {
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
+
+app.use((req, _res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return next();
+  }
+
+  const origin = req.get('origin');
+  const referer = req.get('referer');
+  const hasAuthCookie = Boolean(req.cookies && req.cookies.fixmate_token);
+
+  if (!origin && !referer) {
+    if (hasAuthCookie) {
+      return next(new ApiError(403, 'Origin or Referer header is required for cookie-authenticated requests.'));
+    }
+    return next();
+  }
+
+  const requestOrigins = [];
+  try {
+    if (origin) requestOrigins.push(new URL(origin).origin);
+    if (referer) requestOrigins.push(new URL(referer).origin);
+  } catch {
+    return next(new ApiError(403, 'Request origin is not allowed.'));
+  }
+
+  if (
+    requestOrigins.some((requestOrigin) => !allowedOriginUrls.has(requestOrigin)) ||
+    new Set(requestOrigins).size > 1
+  ) {
+    return next(new ApiError(403, 'Request origin is not allowed.'));
+  }
+
+  return next();
+});
 
 // Health-check endpoint (useful for Render/uptime monitors)
 app.get('/api/health', (_req, res) => {

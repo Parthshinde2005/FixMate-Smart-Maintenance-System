@@ -17,7 +17,7 @@ function signToken(user) {
 
 function getCookieOptions() {
   const isProd = process.env.NODE_ENV === 'production';
-  const sameSite = process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax');
+  const sameSite = process.env.COOKIE_SAME_SITE || 'lax';
 
   return {
     httpOnly: true,

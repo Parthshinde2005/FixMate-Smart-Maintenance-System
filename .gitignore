@@ -34,3 +34,4 @@ backend/uploads/*
 Thumbs.db
 .vscode/
 .idea/
+.code0/
