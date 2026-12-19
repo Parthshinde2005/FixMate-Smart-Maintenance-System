@@ -128,6 +128,7 @@ Pending ──► Assigned ──► In Progress ──► Resolved
 - **MVC Backend Separation:** Clear separation between `config/`, `models/`, `validators/`, `middleware/`, `controllers/`, `routes/`, and `utils/`.
 - **Atomic Ticket IDs:** Uses a `Counter` collection with `findOneAndUpdate(..., { $inc: { seq: 1 } }, { new: true, upsert: true })` so concurrent requests never produce duplicate ticket numbers.
 - **Secure Session Handling:** Issues an `HttpOnly`, `SameSite` JWT cookie (`fixmate_token`) as primary auth and supports `Authorization: Bearer <token>` as a fallback for API clients and automated tests. The auth middleware reloads the user from MongoDB on every request so deactivated accounts are blocked immediately.
+- **CSRF Protection:** CORS restricts browser origins, and unsafe methods validate `Origin`/`Referer` against configured `CLIENT_URL` values; cookie-authenticated unsafe requests without either header are rejected.
 - **Strict Ownership & RBAC:** Public registration always sets `role: 'user'` server-side; residents only access their own tickets, technicians only access their assigned tickets, and `/api/admin/*` requires the `admin` role.
 - **Optional Image Storage:** Multer validates uploads in memory (`JPG`, `PNG`, `WEBP`, max 5 MB) and streams them to Cloudinary when configured. Text-only complaints work even when Cloudinary credentials are omitted; attaching an image without configuration returns a clear `503` response.
 
@@ -168,7 +169,7 @@ FixMate/
 │   ├── seed/
 │   │   └── seed.js                # Local demo data generator
 │   ├── tests/
-│   │   └── api.test.js            # 34 Jest + Supertest integration tests
+│   │   └── api.test.js            # 38 Jest + Supertest integration tests
 │   ├── uploads/
 │   │   └── .gitkeep
 │   ├── utils/
@@ -452,13 +453,13 @@ cd backend
 npm test
 ```
 
-**Recorded Result:** **34 / 34 automated backend API tests passed** (1 test suite, `6.052s` against a temporary local MongoDB 8.2 instance), verifying:
+**Latest audit result:** **38 / 38 automated backend API tests passed** (1 Jest suite, run against MongoDB), verifying:
 - Health check, registration, role-injection blocking, duplicate email rejection (`409`), login/logout, invalid input (`400`), and unauthenticated blocking (`401`).
 - RBAC enforcement (`403`) and admin technician creation.
 - Complaint creation, concurrent atomic ticket ID uniqueness, ownership isolation, and admin global visibility.
 - Technician cross-assignment blocking (`403`), workflow state transition validation, mandatory resolution notes, activity log recording, and feedback rules (blocked before resolution, allowed once after, duplicate `409`).
 - Unconfigured Cloudinary upload error (`503`), unsafe file type rejection (`400`), invalid ObjectId (`400`), and missing resource (`404`).
-- Real MongoDB-backed dashboard aggregations for Resident, Admin, and Technician, plus CSV export.
+- Real MongoDB-backed dashboard aggregations for Resident, Admin, and Technician, category-filtered admin reports and technician performance, plus CSV export.
 
 ### Demo Seed Verification
 Running `node seed/seed.js` against a temporary local MongoDB 8.2 instance completed without errors and seeded 1 Admin, 3 Technicians, 3 Residents, 12 Complaints, and 41 Activity entries.
@@ -469,7 +470,7 @@ cd frontend
 npm run build
 ```
 
-**Recorded Result:** **Build succeeded** — `vite build` transformed `2102` modules and produced `dist/index.html`, `dist/assets/index-*.css` (`26.40 kB`), and `dist/assets/index-*.js` (`785.65 kB`, gzip `222.61 kB`). Note that Vite prints a non-blocking chunk-size warning because the single JS bundle exceeds 500 kB (see [Known Limitations](#known-limitations)).
+**Latest audit result:** **Build succeeded** — Vite transformed `2102` modules and produced `dist/index.html`, `dist/assets/index-*.css` (`26.40 kB`), and `dist/assets/index-*.js` (`785.65 kB`, gzip `222.61 kB`). Vite prints a non-blocking chunk-size warning because the single JS bundle exceeds 500 kB (see [Known Limitations](#known-limitations)).
 
 ---
 
@@ -505,6 +506,7 @@ npm run build
 - **No live deployment links yet:** Deployment config files (`frontend/vercel.json`) are prepared, but the app has not been deployed publicly.
 - **No notifications or password reset:** Email/SMS/real-time push notifications and forgot-password/email verification flows are not implemented.
 - **Single-organization scope:** Designed for one facility/campus rather than multi-tenant isolated organizations.
+- **Code0 activity evidence is partial:** Three genuine activities are now recorded. Exact prompt and suggestion transcripts for the first two activities were not retained; the third activity is summarized from its actual request and test results.
 
 ---
 
@@ -524,7 +526,15 @@ npm run build
 - **Actual Tool Used:** **Google Antigravity** (AI coding assistant in the IDE) was used to:
   - Scaffold the `backend/` and `frontend/` project structure based on MERN best practices.
   - Implement Mongoose models, Express middleware/validators, REST controllers, atomic ticket ID generation, CSV export, and React dashboard pages.
-  - Create and execute the 34-test Jest + Supertest integration suite and Vite production build verification.
+  - Create and execute the Jest + Supertest integration suite and Vite production build verification (38 backend tests currently pass).
   - Diagnose and fix dotenv path loading in `backend/server.js` and `backend/seed/seed.js` so `backend/.env` loads reliably regardless of working directory.
   - Draft and review project documentation (`README.md`, `API_DOCUMENTATION.md`, `DEVELOPMENT_NOTES.md`).
-- **Code0 VS Code Extension:** Usage of Code0 has **not** been verified in this workspace yet. A blank tracking table is provided in [CODE0_USAGE_TEMPLATE.md](./CODE0_USAGE_TEMPLATE.md) to record 3–5 real prompts, suggestions, independent verifications, and outcomes once you use Code0 directly.
+- **Code0 VS Code Extension:** Three genuine activities are recorded. The exact prompts and suggestion transcripts for the first two were not retained; the third entry summarizes the actual request and work completed in this review:
+
+  | Activity | Prompt / suggestion record | Independent verification and outcome |
+  | --- | --- | --- |
+  | Architecture analysis | Exact prompt and Code0 response not retained. | Architecture is described in this README, [DEVELOPMENT_NOTES.md](./DEVELOPMENT_NOTES.md), and [API_DOCUMENTATION.md](./API_DOCUMENTATION.md). Those documents verify the architecture description, not Code0 authorship. |
+  | Security audit and remediation | Exact prompt and Code0 response not retained. | Security changes are present in `backend/app.js`, `backend/config/env.js`, and `backend/utils/token.js`; the current backend suite passes 38/38 tests. The owner identifies this as a Code0 activity. |
+  | API testing and validation review | Prompt summary: review Jest/Supertest coverage, identify gaps, add a meaningful regression test, and run focused plus full backend tests. Suggestion: cover the untested category-filtered admin report aggregates. | Added a test for report summary counts, category breakdown, and technician performance. `npx jest tests/api.test.js --runInBand` and `npm test` both passed 38/38. |
+
+  The first two records remain summaries because their original prompts and suggestions were not retained. See [CODE0_USAGE_TEMPLATE.md](./CODE0_USAGE_TEMPLATE.md) for the activity log.

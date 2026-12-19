@@ -530,6 +530,33 @@ describe('FixMate API End-to-End Integration Suite', () => {
       expect(res.body.data.summary.avgRating).toBe(5);
     });
 
+    test('Admin reports filter analytics and technician performance by category', async () => {
+      const res = await request(app)
+        .get('/api/admin/reports?category=Electrical')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.summary).toMatchObject({
+        total: 1,
+        resolved: 1,
+        pending: 0,
+        avgRating: 5,
+        feedbackCount: 1,
+      });
+      expect(res.body.data.charts.categoryBreakdown).toContainEqual({
+        name: 'Electrical',
+        count: 1,
+      });
+      expect(res.body.data.technicianPerformance).toEqual([
+        expect.objectContaining({
+          name: 'Vikram Tech',
+          totalAssigned: 1,
+          resolved: 1,
+          avgRating: 5,
+        }),
+      ]);
+    });
+
     test('CSV export streams real complaint rows', async () => {
       const res = await request(app)
         .get('/api/admin/reports/export')

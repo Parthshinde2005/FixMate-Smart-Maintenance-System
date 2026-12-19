@@ -14,6 +14,8 @@ All responses return JSON with a consistent shape:
 
 Authentication uses an **HttpOnly cookie** (`fixmate_token`) set on login/registration, and also accepts an `Authorization: Bearer <token>` header fallback for API clients.
 
+For browser requests, CORS permits only configured `CLIENT_URL` origins. Unsafe methods (`POST`, `PUT`, `PATCH`, and `DELETE`) validate the `Origin` or `Referer` against that allowlist; cookie-authenticated unsafe requests with neither header are rejected. Production cookies are `Secure` and default to `SameSite=Lax`; cross-site deployments must explicitly configure `COOKIE_SAME_SITE=none` over HTTPS.
+
 ---
 
 ## Health
