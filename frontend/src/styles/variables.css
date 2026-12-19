@@ -1,0 +1,81 @@
+:root {
+  /* Brand Palette - Deep Navy & Cobalt Blue */
+  --color-primary: #1e3a8a;
+  --color-primary-hover: #172554;
+  --color-primary-light: #2563eb;
+  --color-primary-soft: #eff6ff;
+  --color-accent: #0ea5e9;
+
+  /* Surfaces */
+  --bg-app: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-sidebar: #0f172a;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --bg-sidebar-active: rgba(37, 99, 235, 0.24);
+
+  /* Text */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-inverse: #f8fafc;
+
+  /* Borders */
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Semantic Status Colors */
+  --status-pending-bg: #fef3c7;
+  --status-pending-text: #92400e;
+  --status-pending-dot: #f59e0b;
+
+  --status-assigned-bg: #e0f2fe;
+  --status-assigned-text: #075985;
+  --status-assigned-dot: #0ea5e9;
+
+  --status-progress-bg: #ede9fe;
+  --status-progress-text: #5b21b6;
+  --status-progress-dot: #7c3aed;
+
+  --status-resolved-bg: #dcfce7;
+  --status-resolved-text: #166534;
+  --status-resolved-dot: #22c55e;
+
+  --status-cancelled-bg: #f1f5f9;
+  --status-cancelled-text: #475569;
+  --status-cancelled-dot: #94a3b8;
+
+  /* Priority Colors */
+  --priority-low-bg: #f1f5f9;
+  --priority-low-text: #334155;
+  --priority-medium-bg: #dbeafe;
+  --priority-medium-text: #1e40af;
+  --priority-high-bg: #ffedd5;
+  --priority-high-text: #9a3412;
+  --priority-urgent-bg: #fee2e2;
+  --priority-urgent-text: #991b1b;
+
+  /* Feedback */
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-warning: #d97706;
+  --color-info: #0284c7;
+
+  /* Elevation & Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14);
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --navbar-height: 68px;
+  --transition: 0.18s ease;
+}
